@@ -13,6 +13,8 @@ services:
       # Hot-reload Python source code & access local manuals/vector store
       - ./backend/src:/app/src
       - ./backend/data:/app/data
+      # MiniLM embedding model (~80MB), downloaded on first use; kept across container rebuilds
+      - embedding-model-cache:/root/.cache/chroma
     # Dev override of the image CMD: reload on source changes
     command: ["uvicorn", "src.api.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload", "--reload-dir", "src"]
     healthcheck:
@@ -38,3 +40,6 @@ services:
       - /app/node_modules
     depends_on:
       - backend
+
+volumes:
+  embedding-model-cache:
