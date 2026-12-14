@@ -7,6 +7,8 @@ dependencies = [
     "fastapi>=0.168",
     "uvicorn[standard]>=0.57",
     "pydantic-settings>=2.16",
+    "chromadb>=1.5.9",
+    "pymupdf4llm>=2.2",
 ]
 
 [dependency-groups]

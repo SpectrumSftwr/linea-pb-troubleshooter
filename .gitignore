@@ -17,3 +17,6 @@ dist/
 .DS_Store
 .vscode/
 .idea/
+
+# Local vector store (rebuilt by the ingestion pipeline)
+backend/data/vectorstore/

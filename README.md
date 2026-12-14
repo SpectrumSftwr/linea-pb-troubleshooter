@@ -15,6 +15,19 @@ docker compose up --build
 
 Source in `backend/src` and `frontend/` is mounted into the containers, so edits hot-reload.
 
+### Ingesting the manuals
+
+PDFs in `backend/data/manuals` are parsed, chunked and embedded into a local Chroma store at
+`backend/data/vectorstore` (git-ignored). Run it after adding or changing a PDF; unchanged
+files are skipped. New PDFs must be registered in `backend/src/ingestion/sources.py`.
+
+```bash
+docker compose exec backend python -m src.ingestion.pipeline            # incremental
+docker compose exec backend python -m src.ingestion.pipeline --rebuild  # from scratch
+```
+
+Then try `POST /api/search` from http://localhost:8000/docs. A `version` (e.g. `4.1`) is required.
+
 ### Backend tests
 
 ```bash
