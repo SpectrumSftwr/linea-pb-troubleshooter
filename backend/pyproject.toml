@@ -1,0 +1,28 @@
+[project]
+name = "linea-pb-troubleshooter-backend"
+version = "0.1.0"
+description = "FastAPI backend for the Linea PB troubleshooting chatbot"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.168",
+    "uvicorn[standard]>=0.57",
+    "pydantic-settings>=2.16",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2",
+    "httpx2>=2.18",
+    "ruff>=0.17",
+]
+
+[tool.uv]
+# This is an application, not an installable library
+package = false
+
+[tool.ruff]
+line-length = 100
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

@@ -1,0 +1,40 @@
+services:
+  backend:
+    build:
+      context: ./backend
+    container_name: linea-pb-backend
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    environment:
+      - CORS_ORIGINS=http://localhost:5173
+    volumes:
+      # Hot-reload Python source code & access local manuals/vector store
+      - ./backend/src:/app/src
+      - ./backend/data:/app/data
+    # Dev override of the image CMD: reload on source changes
+    command: ["uvicorn", "src.api.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload", "--reload-dir", "src"]
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  frontend:
+    build:
+      context: ./frontend
+    container_name: linea-pb-frontend
+    ports:
+      - "5173:5173"
+    environment:
+      # Read by the browser, so it must be a host-reachable URL
+      - VITE_API_URL=http://localhost:8000
+    volumes:
+      # Hot-reload the whole React project, but keep the container's own
+      # node_modules (Linux binaries) instead of the host's
+      - ./frontend:/app
+      - /app/node_modules
+    depends_on:
+      - backend
