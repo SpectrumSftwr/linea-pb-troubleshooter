@@ -17,6 +17,8 @@ class Settings(BaseSettings):
     embedding_model: str = "all-MiniLM-L6-v2"
     # MiniLM's hard input limit; every chunk's header + text must fit (checked at ingestion)
     embedding_max_tokens: int = 256
+    # Chat queries longer than this are rejected before tokenizing (see src/validation)
+    query_max_chars: int = 500
 
     @property
     def cors_origin_list(self) -> list[str]:

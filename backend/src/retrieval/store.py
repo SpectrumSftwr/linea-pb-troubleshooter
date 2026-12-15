@@ -78,13 +78,13 @@ def reset_collection() -> None:
 
 
 def query_chunks(
-    query: str,
+    query_embedding: list[float],
     k: int,
     where: dict[str, Any],
 ) -> dict[str, Any]:
     """Thin wrapper over collection.query; filter logic lives in retrieval/search.py."""
     return dict(get_collection().query(
-        query_texts=[query],
+        query_embeddings=[query_embedding],
         n_results=k,
         where=where,
         include=["documents", "metadatas", "distances"],

@@ -6,11 +6,24 @@ export type ChatRequest = {
   pending_query?: string | null;
 };
 
+export type Citation = {
+  title: string;
+  version: string | null;
+  doc_type: string;
+  page_start: number;
+  page_end: number;
+  section: string;
+  snippet: string;
+  match_type: "exact" | "semantic";
+};
+
 export type ChatResponse = {
   reply: string;
   version: string | null;
   needs_version: boolean;
+  blocked: boolean; // rejected as malformed or a prompt-injection attempt
   suggestions: string[];
+  citations: Citation[];
 };
 
 export async function getSuggestions(): Promise<string[]> {

@@ -19,6 +19,11 @@ def get_embedding_function() -> ONNXMiniLM_L6_V2:
     return ONNXMiniLM_L6_V2()
 
 
+def embed_query(text: str) -> list[float]:
+    """Embed one search query with the same model the chunks were embedded with."""
+    return [float(x) for x in get_embedding_function()([text])[0]]
+
+
 @cache
 def _tokenizer() -> Tokenizer:
     # Same tokenizer.json the model uses, but without Chroma's truncation/padding to 256,

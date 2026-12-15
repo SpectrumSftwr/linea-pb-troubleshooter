@@ -4,6 +4,8 @@
        │
        ├─ version missing/unknown ──> VersionRequiredError (no search is run)
        │
+       ├─ embed_query(query)           once, reused by both queries below
+       │
        ├─ extract_exact_terms(query)   e.g. "F.3.020", "i.1.005"
        │     terms found -> semantic ranking over only the chunks listing those part numbers
        │     fewer than k hits -> topped up with plain semantic results
@@ -17,12 +19,18 @@ from typing import Any
 
 from src.ingestion.ocr_cleanup import confusion_key
 from src.ingestion.sources import known_versions
+from src.retrieval.embeddings import embed_query
 from src.retrieval.store import load_part_number_index, query_chunks
 
 # Candidate part-number tokens: letters/digits joined by . / - _
 _TOKEN = re.compile(r"[A-Za-z0-9][A-Za-z0-9./_-]*[A-Za-z0-9]")
 # Version mentions like "4.1" or "v3.4", but not pieces of part numbers like "F.3.020"
 _VERSION = re.compile(r"(?<![\w.])[vV]?(\d+\.\d+)(?![\w.]*\d)")
+# Numbers explicitly marked as a version ("v5.0", "version 5.0", "my 5.0", "PB 5.0"),
+# so "boiler at 93.8 C" is never mistaken for one
+_MARKED_VERSION = re.compile(
+    r"(?:\bv|\bversion\s*|\bpb\s+|\bmy\s+)(\d+\.\d+)(?![\w.]*\d)", re.IGNORECASE
+)
 
 
 class VersionRequiredError(ValueError):
@@ -48,17 +56,21 @@ def search(
 ) -> list[SearchResult]:
     """Entry point used by the API and later the RAG agent."""
     where = build_where(validate_version(version), doc_type)
+    # Embed once; both the exact-term and the semantic query reuse the vector
+    embedding = embed_query(query)
     results: list[SearchResult] = []
 
     terms = extract_exact_terms(query)
     if terms:
         term_filter = [{"exact_terms": {"$contains": t}} for t in terms]
         term_where = term_filter[0] if len(term_filter) == 1 else {"$or": term_filter}
-        results = to_results(query_chunks(query, k, {"$and": [where, term_where]}), "exact")
+        results = to_results(
+            query_chunks(embedding, k, {"$and": [where, term_where]}), "exact"
+        )
 
     if len(results) < k:
         seen = {r.chunk_id for r in results}
-        semantic = to_results(query_chunks(query, k, where), "semantic")
+        semantic = to_results(query_chunks(embedding, k, where), "semantic")
         results += [r for r in semantic if r.chunk_id not in seen][: k - len(results)]
     return results
 
@@ -73,6 +85,16 @@ def validate_version(version: str | None) -> str:
             f"Unknown version {version!r}. Known versions: {', '.join(sorted(known_versions()))}"
         )
     return normalized
+
+
+def find_version_mentions(text: str) -> list[str]:
+    """Explicitly marked versions in free text, known or not ("my 5.0 machine" -> ["5.0"])."""
+    return _MARKED_VERSION.findall(text)
+
+
+def strip_version_mentions(text: str) -> str:
+    """Remove version numbers ("is it on v4.1" -> "is it on ") to see what else was said."""
+    return _VERSION.sub(" ", text)
 
 
 def extract_version(text: str) -> str | None:
