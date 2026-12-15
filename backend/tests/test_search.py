@@ -26,8 +26,16 @@ def test_validate_version_normalizes():
 
 
 def test_where_includes_version_agnostic_docs():
-    assert build_where("4.1", None) == {"$or": [{"version": "4.1"}, {"version_agnostic": True}]}
+    assert build_where("3.4", None) == {"$or": [{"version": "3.4"}, {"version_agnostic": True}]}
     assert build_where("3.8", "parts_catalog")["$and"][1] == {"doc_type": "parts_catalog"}
+
+
+def test_where_includes_borrowed_parts_catalog():
+    assert build_where("4.1", None)["$or"] == [
+        {"version": "4.1"},
+        {"version_agnostic": True},
+        {"$and": [{"version": "3.8"}, {"doc_type": "parts_catalog"}]},
+    ]
 
 
 def test_extract_exact_terms():

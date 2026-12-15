@@ -28,6 +28,49 @@
   color: var(--danger);
 }
 
+.steps {
+  margin: 10px 0 0;
+  padding-left: 1.4em;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  white-space: normal;
+}
+
+.step::marker {
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.ref {
+  margin-left: 3px;
+  padding: 0 2px;
+  border: none;
+  background: none;
+  color: var(--accent);
+  font-size: 0.8em;
+  font-weight: 600;
+  vertical-align: super;
+  line-height: 0;
+  cursor: pointer;
+}
+
+.ref:hover {
+  text-decoration: underline;
+}
+
+.weak {
+  margin-top: 2px;
+  color: var(--text-muted);
+  font-size: 0.85em;
+  font-style: italic;
+}
+
+.citeNumber {
+  color: var(--accent);
+  font-weight: 600;
+}
+
 .citations {
   margin: 10px 0 0;
   padding: 0;

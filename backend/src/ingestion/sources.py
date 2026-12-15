@@ -42,6 +42,19 @@ MANUAL_REGISTRY: dict[str, SourceSpec] = {
 }
 
 
+# Document types a machine version has none of, borrowed from another version at search time.
+# ASSUMPTION (unverified, fine for the demo): the v4.1 machine uses the v3.8 parts catalog.
+# Citations still show the borrowed document's own version, so users can see where it came from.
+BORROWED_DOCS: dict[str, dict[DocType, str]] = {
+    "4.1": {DocType.PARTS_CATALOG: "3.8"},
+}
+
+
+def borrowed_docs(version: str) -> dict[DocType, str]:
+    """{doc_type: other version} that searches for `version` also include."""
+    return BORROWED_DOCS.get(version, {})
+
+
 def discover_sources(manuals_dir: Path) -> list[ManualSource]:
     """Return a ManualSource for every PDF in manuals_dir.
 

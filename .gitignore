@@ -20,3 +20,6 @@ dist/
 
 # Local vector store (rebuilt by the ingestion pipeline)
 backend/data/vectorstore/
+
+# Answer log and survey ratings
+backend/data/feedback/

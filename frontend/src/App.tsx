@@ -43,6 +43,8 @@ export default function App() {
       append({
         role: "assistant",
         text: res.reply,
+        answerId: res.answer_id,
+        steps: res.steps,
         suggestions: res.suggestions,
         citations: res.citations,
       });
