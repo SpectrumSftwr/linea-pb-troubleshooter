@@ -1,6 +1,10 @@
 # linea-pb-troubleshooter
 A Demo App to showcase how to build a AI Troubleshooting Chatbot by using ingested manuals and documentation to use in RAG.
 
+**Learning how it works?** [`docs/`](docs/README.md) is a guided tour of how this chatbot is
+built: architecture diagrams, each stage of the RAG pipeline, and the tradeoffs behind every
+major decision.
+
 ## Running locally
 
 Requires Docker Desktop.
