@@ -10,7 +10,8 @@
        │     terms found -> semantic ranking over only the chunks listing those part numbers
        │     fewer than k hits -> topped up with plain semantic results
        │
-       └─ semantic search, where (version == v OR version_agnostic == True)
+       └─ semantic search, where (version == v OR version_agnostic == True
+                                  OR a doc type v borrows from another version, see sources.py)
 """
 
 import re
@@ -18,7 +19,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from src.ingestion.ocr_cleanup import confusion_key
-from src.ingestion.sources import known_versions
+from src.ingestion.sources import borrowed_docs, known_versions
 from src.retrieval.embeddings import embed_query
 from src.retrieval.store import load_part_number_index, query_chunks
 
@@ -107,8 +108,14 @@ def extract_version(text: str) -> str | None:
 
 
 def build_where(version: str, doc_type: str | None) -> dict[str, Any]:
-    """Chroma metadata filter: version match OR version-agnostic docs, optional doc_type."""
-    where: dict[str, Any] = {"$or": [{"version": version}, {"version_agnostic": True}]}
+    """Chroma metadata filter: version match OR version-agnostic docs OR borrowed docs
+    (e.g. v4.1 -> the v3.8 parts catalog), optional doc_type."""
+    clauses: list[dict[str, Any]] = [{"version": version}, {"version_agnostic": True}]
+    clauses += [
+        {"$and": [{"version": other}, {"doc_type": str(borrowed_type)}]}
+        for borrowed_type, other in borrowed_docs(version).items()
+    ]
+    where: dict[str, Any] = {"$or": clauses}
     return {"$and": [where, {"doc_type": doc_type}]} if doc_type else where
 
 

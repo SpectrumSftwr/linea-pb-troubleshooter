@@ -9,12 +9,13 @@ dependencies = [
     "pydantic-settings>=2.16",
     "chromadb>=1.5.9",
     "pymupdf4llm>=2.2",
+    "anthropic>=2.21",
+    "httpx2>=2.18",
 ]
 
 [dependency-groups]
 dev = [
     "pytest>=9.2",
-    "httpx2>=2.18",
     "ruff>=0.17",
 ]
 
