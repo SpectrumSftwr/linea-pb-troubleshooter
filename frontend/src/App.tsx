@@ -1,69 +1,140 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState } from "react";
+import { AnimatePresence, LayoutGroup, MotionConfig, motion } from "motion/react";
+import { getSuggestions, sendChat } from "./api";
+import ChatInput from "./components/ChatInput";
+import ChatWindow from "./components/ChatWindow";
+import type { Message } from "./components/MessageBubble";
+import SuggestionChips from "./components/SuggestionChips";
+import styles from "./App.module.css";
 
-const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:8000";
-
-type Message = { role: "user" | "assistant"; text: string };
+const RETRY = "Retry";
 
 export default function App() {
   const [messages, setMessages] = useState<Message[]>([]);
-  const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
-  const [hello, setHello] = useState("Connecting to backend…");
+  const [starters, setStarters] = useState<string[]>([]);
+  const [version, setVersion] = useState<string | null>(null);
+  // Question asked before we knew the version, answered once the user gives one
+  const [pendingQuery, setPendingQuery] = useState<string | null>(null);
+  const nextId = useRef(0);
+  const lastFailed = useRef<string | null>(null);
 
   useEffect(() => {
-    fetch(`${API_URL}/api/hello`)
-      .then((res) => res.json())
-      .then((data: { message: string }) => setHello(data.message))
-      .catch(() => setHello("Backend unreachable"));
+    getSuggestions().then(setStarters).catch(() => setStarters([]));
   }, []);
 
-  async function send(e: FormEvent) {
-    e.preventDefault();
-    const text = input.trim();
-    if (!text || loading) return;
+  function append(message: Omit<Message, "id">) {
+    setMessages((m) => [...m, { ...message, id: nextId.current++ }]);
+  }
 
-    setMessages((m) => [...m, { role: "user", text }]);
-    setInput("");
+  async function send(text: string, { echo = true } = {}) {
+    if (loading) return;
+    if (echo) append({ role: "user", text });
     setLoading(true);
     try {
-      const res = await fetch(`${API_URL}/api/chat`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message: text }),
-      });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data: { reply: string } = await res.json();
-      setMessages((m) => [...m, { role: "assistant", text: data.reply }]);
+      const res = await sendChat({ message: text, version, pending_query: pendingQuery });
+      if (res.needs_version) {
+        setPendingQuery(pendingQuery ?? text);
+      } else {
+        setVersion(res.version);
+        setPendingQuery(null);
+      }
+      append({ role: "assistant", text: res.reply, suggestions: res.suggestions });
     } catch (err) {
-      setMessages((m) => [...m, { role: "assistant", text: `Error: ${(err as Error).message}` }]);
+      lastFailed.current = text;
+      append({
+        role: "assistant",
+        text: `Something went wrong: ${(err as Error).message}`,
+        suggestions: [RETRY],
+        error: true,
+      });
     } finally {
       setLoading(false);
     }
   }
 
+  function pick(text: string) {
+    if (text === RETRY && lastFailed.current) send(lastFailed.current, { echo: false });
+    else send(text);
+  }
+
+  const empty = messages.length === 0;
+  const composer = (
+    <motion.div layoutId="composer" className={styles.composer}>
+      <ChatInput
+        onSend={send}
+        disabled={loading}
+        placeholder={pendingQuery ? "Which version? e.g. 4.1" : "Describe the issue…"}
+      />
+    </motion.div>
+  );
+
   return (
-    <main style={{ maxWidth: 720, margin: "0 auto", padding: 16, fontFamily: "system-ui" }}>
-      <h1>Linea PB Troubleshooter</h1>
-      <p>{hello}</p>
-      <div style={{ minHeight: 300 }}>
-        {messages.map((m, i) => (
-          <p key={i}>
-            <strong>{m.role === "user" ? "You" : "Bot"}:</strong> {m.text}
-          </p>
-        ))}
-        {loading && <p>Thinking…</p>}
-      </div>
-      <form onSubmit={send} style={{ display: "flex", gap: 8 }}>
-        <input
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          placeholder="Describe the issue…"
-          style={{ flex: 1, padding: 8 }}
-        />
-        <button type="submit" disabled={loading}>
-          Send
-        </button>
-      </form>
-    </main>
+    <MotionConfig reducedMotion="user">
+      <LayoutGroup>
+        <div className={styles.page}>
+          <header className={styles.header}>
+            <span className={styles.brand}>Linea PB Troubleshooter</span>
+            <AnimatePresence>
+              {version && (
+                <motion.span
+                  className={styles.badge}
+                  initial={{ opacity: 0, scale: 0.6 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.6 }}
+                  transition={{ type: "spring", stiffness: 500, damping: 25 }}
+                >
+                  Linea PB v{version}
+                  <button
+                    type="button"
+                    className={styles.clear}
+                    onClick={() => setVersion(null)}
+                    aria-label="Clear machine version"
+                  >
+                    ✕
+                  </button>
+                </motion.span>
+              )}
+            </AnimatePresence>
+          </header>
+
+          <main className={styles.main}>
+            <AnimatePresence mode="popLayout">
+              {empty ? (
+                <motion.section
+                  key="hero"
+                  className={styles.hero}
+                  exit={{ opacity: 0, y: -16, transition: { duration: 0.2 } }}
+                >
+                  <motion.h1
+                    className={styles.title}
+                    initial={{ opacity: 0, y: 12 }}
+                    animate={{ opacity: 1, y: 0 }}
+                  >
+                    What's wrong with your machine?
+                  </motion.h1>
+                  <motion.p
+                    className={styles.subtitle}
+                    initial={{ opacity: 0, y: 12 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 0.05 }}
+                  >
+                    Answers come from the Linea PB operating manuals, parts catalogs and install guide.
+                  </motion.p>
+                  {composer}
+                  {starters.length > 0 && (
+                    <SuggestionChips items={starters} onPick={pick} disabled={loading} align="center" />
+                  )}
+                </motion.section>
+              ) : (
+                <ChatWindow key="chat" messages={messages} loading={loading} onPick={pick} />
+              )}
+            </AnimatePresence>
+          </main>
+
+          {!empty && <footer className={styles.footer}>{composer}</footer>}
+        </div>
+      </LayoutGroup>
+    </MotionConfig>
   );
 }
