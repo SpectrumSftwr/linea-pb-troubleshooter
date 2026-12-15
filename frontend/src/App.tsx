@@ -35,11 +35,17 @@ export default function App() {
       const res = await sendChat({ message: text, version, pending_query: pendingQuery });
       if (res.needs_version) {
         setPendingQuery(pendingQuery ?? text);
-      } else {
+      } else if (res.version) {
+        // Rejections (blocked, too long…) carry no version; keep what we remembered
         setVersion(res.version);
         setPendingQuery(null);
       }
-      append({ role: "assistant", text: res.reply, suggestions: res.suggestions });
+      append({
+        role: "assistant",
+        text: res.reply,
+        suggestions: res.suggestions,
+        citations: res.citations,
+      });
     } catch (err) {
       lastFailed.current = text;
       append({
