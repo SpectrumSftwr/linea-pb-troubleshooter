@@ -21,6 +21,8 @@ from src.retrieval.store import load_part_number_index, query_chunks
 
 # Candidate part-number tokens: letters/digits joined by . / - _
 _TOKEN = re.compile(r"[A-Za-z0-9][A-Za-z0-9./_-]*[A-Za-z0-9]")
+# Version mentions like "4.1" or "v3.4", but not pieces of part numbers like "F.3.020"
+_VERSION = re.compile(r"(?<![\w.])[vV]?(\d+\.\d+)(?![\w.]*\d)")
 
 
 class VersionRequiredError(ValueError):
@@ -71,6 +73,15 @@ def validate_version(version: str | None) -> str:
             f"Unknown version {version!r}. Known versions: {', '.join(sorted(known_versions()))}"
         )
     return normalized
+
+
+def extract_version(text: str) -> str | None:
+    """Return the first known version mentioned in free text ("pump noisy on v3.4" -> "3.4")."""
+    versions = known_versions()
+    for candidate in _VERSION.findall(text):
+        if candidate in versions:
+            return candidate
+    return None
 
 
 def build_where(version: str, doc_type: str | None) -> dict[str, Any]:

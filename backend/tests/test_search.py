@@ -7,6 +7,7 @@ from src.retrieval.search import (
     VersionRequiredError,
     build_where,
     extract_exact_terms,
+    extract_version,
     validate_version,
 )
 
@@ -36,6 +37,22 @@ def test_extract_exact_terms():
     # Not part numbers, or too ambiguous
     assert extract_exact_terms("3/8 inch line at 93.8 C", INDEX) == []
     assert extract_exact_terms("kit 934", INDEX) == []
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("pump noisy on v4.1", "4.1"),
+        ("version 3.4.", "3.4"),
+        ("Version 4.1", "4.1"),
+        ("what's part F.3.020?", None),
+        ("boiler at 93.8 C", None),
+        ("my 5.0 machine", None),
+        ("no version here", None),
+    ],
+)
+def test_extract_version(text, expected):
+    assert extract_version(text) == expected
 
 
 def test_api_search_without_version_is_rejected():

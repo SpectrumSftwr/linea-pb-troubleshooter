@@ -70,6 +70,14 @@ def known_versions() -> set[str]:
     return {spec.version for spec in MANUAL_REGISTRY.values() if spec.version}
 
 
+def machine_versions() -> list[str]:
+    """Machine versions with an operating manual, offered when the chat asks for a version."""
+    return sorted({
+        spec.version for spec in MANUAL_REGISTRY.values()
+        if spec.version and spec.doc_type == DocType.OPERATING_MANUAL
+    })
+
+
 def compute_file_hash(path: Path) -> str:
     """sha256 of the file bytes."""
     digest = hashlib.sha256()
